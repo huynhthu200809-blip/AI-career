@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Hướng Nghiệp AI - Holland & MBTI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js để vẽ biểu đồ Holland -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn.selected {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-brain text-2xl text-yellow-300"></i>
+                <h1 class="text-xl font-bold tracking-wide">CareerAI Navigator</h1>
+            </div>
+            <div id="quiz-progress-text" class="text-sm font-medium bg-indigo-800 px-3 py-1 rounded-full hidden">
+                Câu <span id="current-q">1</span>/<span id="total-q">30</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-4xl mx-auto w-full p-4 sm:p-6">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="bg-white rounded-2xl shadow-md p-6 sm:p-10 text-center border border-slate-100">
+            <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
+                <i class="fa-solid fa-compass"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold text-slate-900 mb-4">Khám Phá Định Hướng Nghề Nghiệp AI</h2>
+            <p class="text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
+                Hệ thống kết hợp 2 mô hình đánh giá tâm lý học uy tín hàng đầu thế giới: 
+                <span class="font-semibold text-indigo-600">Holland RIASEC</span> (Sở thích nghề nghiệp) và 
+                <span class="font-semibold text-indigo-600">MBTI</span> (Nhóm tính cách) giúp phân tích chi tiết và gợi ý con đường sự nghiệp phù hợp nhất cho bạn.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 text-left max-w-2xl mx-auto">
+                <div class="p-4 border rounded-xl bg-indigo-50/50 border-indigo-100">
+                    <h3 class="font-bold text-indigo-900 mb-1"><i class="fa-solid fa-layer-group text-indigo-600 mr-2"></i>1. Holland RIASEC (Bắt buộc)</h3>
+                    <p class="text-sm text-slate-600">30 câu hỏi khảo sát 6 nhóm sở thích nghề nghiệp cơ bản.</p>
+                </div>
+                <div class="p-4 border rounded-xl bg-purple-50/50 border-purple-100">
+                    <h3 class="font-bold text-purple-900 mb-1"><i class="fa-solid fa-sliders text-purple-600 mr-2"></i>2. MBTI 16 Tính Cách (Tùy chọn)</h3>
+                    <p class="text-sm text-slate-600">80 câu hỏi phân tích sâu xu hướng tính cách cá nhân.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button onclick="startTest(false)" class="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg transition">
+                    Chỉ làm bài Holland (30 câu)
+                </button>
+                <button onclick="startTest(true)" class="px-6 py-3.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl shadow-lg transition">
+                    Làm toàn bộ Holland + MBTI (110 câu)
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 rounded-full h-2.5 mb-6 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Card Container -->
+            <div class="bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-slate-100">
+                <span id="question-category" class="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 text-xs font-bold rounded-full uppercase tracking-wider mb-4">
+                    Holland RIASEC
+                </span>
+                
+                <h3 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-800 mb-8 min-h-[60px]">
+                    Nội dung câu hỏi...
+                </h3>
+
+                <!-- Options -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+                    <button onclick="selectOption(4)" class="option-btn p-4 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 text-left flex items-center justify-between">
+                        <span>😍 Rất thích</span>
+                        <i class="fa-regular fa-circle check-icon"></i>
+                    </button>
+                    <button onclick="selectOption(3)" class="option-btn p-4 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 text-left flex items-center justify-between">
+                        <span>🙂 Thích</span>
+                        <i class="fa-regular fa-circle check-icon"></i>
+                    </button>
+                    <button onclick="selectOption(2)" class="option-btn p-4 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 text-left flex items-center justify-between">
+                        <span>🙁 Không thích</span>
+                        <i class="fa-regular fa-circle check-icon"></i>
+                    </button>
+                    <button onclick="selectOption(1)" class="option-btn p-4 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 text-left flex items-center justify-between">
+                        <span>😡 Rất không thích</span>
+                        <i class="fa-regular fa-circle check-icon"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="flex justify-between items-center border-t pt-4">
+                    <button id="prev-btn" onclick="prevQuestion()" class="px-5 py-2.5 text-slate-600 bg-slate-100 hover:bg-slate-200 font-medium rounded-lg disabled:opacity-50 transition">
+                        <i class="fa-solid fa-arrow-left mr-2"></i>Câu trước
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="px-5 py-2.5 text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-lg disabled:opacity-50 transition">
+                        Tiếp theo<i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-slate-100 text-center">
+                <div class="inline-flex p-3 bg-green-100 text-green-600 rounded-full mb-3">
+                    <i class="fa-solid fa-check-double text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Kết Quả Phân Tích Cá Nhân Hóa</h2>
+                <p class="text-slate-500 text-sm">Hệ thống AI đã tổng hợp và mô phỏng xu hướng nghề nghiệp của bạn.</p>
+            </div>
+
+            <!-- Charts and Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Holland Radar Chart -->
+                <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-100 flex flex-col items-center">
+                    <h3 class="font-bold text-slate-800 text-lg mb-4">Biểu đồ Holland RIASEC</h3>
+                    <div class="w-full max-w-xs">
+                        <canvas id="hollandChart"></canvas>
+                    </div>
+                    <div id="holland-top-traits" class="mt-4 text-center font-semibold text-indigo-600"></div>
+                </div>
+
+                <!-- MBTI Summary Card -->
+                <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg mb-2">Chỉ số Tính cách MBTI</h3>
+                        <div id="mbti-result-box" class="my-4 text-center">
+                            <span id="mbti-code" class="text-4xl font-black text-purple-600 tracking-wider">---</span>
+                            <p id="mbti-title" class="font-semibold text-slate-700 mt-1">Chưa làm bài MBTI</p>
+                        </div>
+                        <p id="mbti-desc" class="text-slate-600 text-sm leading-relaxed">
+                            Thực hiện thêm bài trắc nghiệm MBTI mở rộng để mở khóa góc nhìn chi tiết hơn về xu hướng tính cách cá nhân.
+                        </p>
+                    </div>
+                    <div id="mbti-bars" class="space-y-2 mt-4"></div>
+                </div>
+            </div>
+
+            <!-- AI Advice Block -->
+            <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl shadow-xl p-6 sm:p-8">
+                <div class="flex items-center space-x-3 mb-4">
+                    <i class="fa-solid fa-robot text-2xl text-yellow-400"></i>
+                    <h3 class="text-xl font-bold">Phân Tích & Gợi Ý Từ AI Hướng Nghiệp</h3>
+                </div>
+                <div id="ai-recommendations" class="space-y-4 text-slate-200 text-sm leading-relaxed">
+                    <!-- AI Dynamic Content -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-center space-x-4">
+                <button onclick="location.reload()" class="px-6 py-3 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl transition">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>Làm lại trắc nghiệm
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- DATA STRUCTURES ---
+        const hollandQuestions = [
+            // R - Realistic
+            { text: "Tôi thích sửa chữa đồ điện tử hoặc xe máy.", cat: "R" },
+            { text: "Tôi thích làm việc ngoài trời.", cat: "R" },
+            { text: "Tôi thích lắp ráp các mô hình hoặc thiết bị.", cat: "R" },
+            { text: "Tôi thích vận hành máy móc hoặc thiết bị kỹ thuật.", cat: "R" },
+            { text: "Tôi thích công việc liên quan đến kỹ thuật hoặc cơ khí.", cat: "R" },
+            // I - Investigative
+            { text: "Tôi thích giải các bài toán khó.", cat: "I" },
+            { text: "Tôi thích tìm hiểu nguyên lý hoạt động của thiết bị.", cat: "I" },
+            { text: "Tôi thích làm thí nghiệm khoa học.", cat: "I" },
+            { text: "Tôi thích đọc sách về khoa học và công nghệ.", cat: "I" },
+            { text: "Tôi thích phân tích dữ liệu và thông tin.", cat: "I" },
+            // A - Artistic
+            { text: "Tôi thích vẽ, thiết kế hoặc sáng tạo nội dung.", cat: "A" },
+            { text: "Tôi thích viết truyện, thơ hoặc kịch bản.", cat: "A" },
+            { text: "Tôi thích biểu diễn nghệ thuật (hát, múa, diễn xuất).", cat: "A" },
+            { text: "Tôi thích làm video hoặc chỉnh sửa ảnh.", cat: "A" },
+            { text: "Tôi thích trang trí không gian học tập hoặc làm việc.", cat: "A" },
+            // S - Social
+            { text: "Tôi thích giúp đỡ người khác.", cat: "S" },
+            { text: "Tôi thích làm việc nhóm.", cat: "S" },
+            { text: "Tôi thích giảng dạy hoặc hướng dẫn bạn bè.", cat: "S" },
+            { text: "Tôi thích tham gia hoạt động cộng đồng.", cat: "S" },
+            { text: "Tôi thích lắng nghe và chia sẻ với người khác.", cat: "S" },
+            // E - Enterprising
+            { text: "Tôi thích lãnh đạo nhóm hoặc tổ chức sự kiện.", cat: "E" },
+            { text: "Tôi thích thuyết phục người khác.", cat: "E" },
+            { text: "Tôi thích kinh doanh hoặc buôn bán.", cat: "E" },
+            { text: "Tôi thích đưa ra quyết định và chịu trách nhiệm.", cat: "E" },
+            { text: "Tôi thích trình bày ý tưởng trước đám đông.", cat: "E" },
+            // C - Conventional
+            { text: "Tôi thích làm việc với số liệu và bảng biểu.", cat: "C" },
+            { text: "Tôi thích sắp xếp tài liệu và hồ sơ.", cat: "C" },
+            { text: "Tôi thích tuân thủ quy trình rõ ràng.", cat: "C" },
+            { text: "Tôi thích công việc hành chính hoặc văn phòng.", cat: "C" },
+            { text: "Tôi thích ghi chép và tổng hợp thông tin.", cat: "C" }
+        ];
+
+        const mbtiQuestionsData = {
+            IE: [
+                "Tôi cảm thấy thoải mái khi giao tiếp với người lạ.", "Tôi thích dành thời gian một mình để suy nghĩ.",
+                "Tôi thường là người bắt chuyện trước trong nhóm.", "Tôi cảm thấy mệt sau khi tham gia sự kiện đông người.",
+                "Tôi thích làm việc nhóm hơn làm việc một mình.", "Tôi thường suy nghĩ kỹ trước khi nói.",
+                "Tôi thích chia sẻ cảm xúc với người khác.", "Tôi cảm thấy dễ bị phân tâm khi có quá nhiều người xung quanh.",
+                "Tôi thích tham gia các hoạt động xã hội.", "Tôi thường giữ suy nghĩ cho riêng mình.",
+                "Tôi cảm thấy hứng thú khi gặp người mới.", "Tôi thích viết nhật ký hoặc ghi chú cá nhân.",
+                "Tôi thường nói nhiều khi ở cùng bạn bè.", "Tôi cảm thấy thoải mái khi ở một mình.",
+                "Tôi thích làm việc trong môi trường năng động.", "Tôi thường suy nghĩ nội tâm trước khi hành động.",
+                "Tôi thích chia sẻ ý tưởng với nhóm.", "Tôi cảm thấy cần thời gian riêng để nạp năng lượng.",
+                "Tôi thường chủ động trong các cuộc trò chuyện.", "Tôi cảm thấy thoải mái khi không phải nói chuyện nhiều."
+            ],
+            SN: [
+                "Tôi chú ý đến chi tiết nhỏ trong công việc.", "Tôi thường tưởng tượng ra nhiều khả năng khác nhau.",
+                "Tôi thích làm việc theo hướng dẫn rõ ràng.", "Tôi thường nghĩ đến các ý tưởng mới lạ.",
+                "Tôi thích học bằng cách thực hành.", "Tôi thường suy nghĩ về tương lai và khả năng tiềm ẩn.",
+                "Tôi thích thông tin cụ thể và thực tế.", "Tôi thường đặt câu hỏi “Nếu như…”",
+                "Tôi thích làm việc theo quy trình đã có.", "Tôi thường nghĩ ra cách làm mới cho vấn đề cũ.",
+                "Tôi tin vào kinh nghiệm thực tế hơn là lý thuyết.", "Tôi thích khám phá những điều chưa biết.",
+                "Tôi thường dựa vào giác quan để đánh giá tình huống.", "Tôi hay tưởng tượng ra những kịch bản khác nhau.",
+                "Tôi thích làm việc với dữ liệu thực tế.", "Tôi thường có trực giác về điều gì sẽ xảy ra.",
+                "Tôi thích học từ ví dụ cụ thể.", "Tôi thường nghĩ đến ý nghĩa sâu xa của sự việc.",
+                "Tôi thích sự rõ ràng và cụ thể.", "Tôi thường suy nghĩ trừu tượng và khái quát."
+            ],
+            TF: [
+                "Tôi đưa ra quyết định dựa trên logic.", "Tôi quan tâm đến cảm xúc của người khác khi hành động.",
+                "Tôi thích tranh luận để tìm ra sự thật.", "Tôi thường cân nhắc cảm xúc của mọi người trước khi nói.",
+                "Tôi tin vào sự công bằng hơn là sự đồng cảm.", "Tôi thường đặt mình vào vị trí người khác.",
+                "Tôi thích phân tích vấn đề một cách khách quan.", "Tôi dễ bị ảnh hưởng bởi cảm xúc trong quyết định.",
+                "Tôi thường chọn giải pháp hợp lý nhất.", "Tôi quan tâm đến sự hài hòa trong nhóm.",
+                "Tôi thích đánh giá dựa trên tiêu chí rõ ràng.", "Tôi thường cảm thấy khó xử khi người khác buồn.",
+                "Tôi tin rằng sự thật quan trọng hơn cảm xúc.", "Tôi thường hành động để làm người khác vui.",
+                "Tôi thích giải thích bằng lý do logic.", "Tôi thường cảm thấy đồng cảm với người gặp khó khăn.",
+                "Tôi thích sự rõ ràng hơn là sự mềm mỏng.", "Tôi thường đặt cảm xúc lên hàng đầu.",
+                "Tôi tin rằng lý trí giúp giải quyết vấn đề tốt hơn.", "Tôi thường hành động theo trái tim."
+            ],
+            JP: [
+                "Tôi thích lên kế hoạch trước khi làm việc.", "Tôi thường linh hoạt thay đổi kế hoạch khi cần.",
+                "Tôi cảm thấy thoải mái khi mọi thứ được sắp xếp.", "Tôi thích khám phá hơn là tuân thủ kế hoạch.",
+                "Tôi thường hoàn thành công việc đúng hạn.", "Tôi thích làm việc theo cảm hứng.",
+                "Tôi cảm thấy khó chịu khi mọi thứ không theo kế hoạch.", "Tôi thường để ngỏ nhiều lựa chọn.",
+                "Tôi thích có thời gian biểu rõ ràng.", "Tôi thường làm việc theo cách ngẫu hứng.",
+                "Tôi thích kiểm soát tiến độ công việc.", "Tôi thường thay đổi mục tiêu khi có ý tưởng mới.",
+                "Tôi cảm thấy yên tâm khi có kế hoạch cụ thể.", "Tôi thích thử nghiệm nhiều cách làm khác nhau.",
+                "Tôi thường chuẩn bị kỹ trước khi bắt đầu.", "Tôi thích sự linh hoạt trong công việc.",
+                "Tôi cảm thấy thoải mái khi mọi thứ được định sẵn.", "Tôi thường để mọi việc diễn ra tự nhiên.",
+                "Tôi thích hoàn thành từng việc một cách có tổ chức.", "Tôi thường làm việc theo cảm xúc và hoàn cảnh."
+            ]
+        };
+
+        const mbtiDict = {
+            "ISTJ": { title: "Người Trách Nhiệm", jobs: "Kế toán, Quản lý hành chính, Kỹ sư, Kiểm toán viên" },
+            "ISFJ": { title: "Người Nuôi Dưỡng", jobs: "Giáo viên, Y tá, Nhân viên xã hội, Quản trị nhân sự" },
+            "INFJ": { title: "Người Che Chở", jobs: "Nhà tâm lý học, Cố vấn, Nhà văn, Nghiên cứu xã hội" },
+            "INTJ": { title: "Nhà Chiến Lược", jobs: "Nhà khoa học, Kỹ sư phần mềm, Quản lý dự án, Nhà phân tích" },
+            "ISTP": { title: "Thợ Thủ Công", jobs: "Kỹ thuật viên, Lập trình viên, Phi công, Kiến trúc sư" },
+            "ISFP": { title: "Họa Sĩ", jobs: "Thiết kế đồ họa, Nhiếp ảnh gia, Điều dưỡng, Trang trí nội thất" },
+            "INFP": { title: "Nhà Lý Tưởng Hóa", jobs: "Nhà văn, Nhà hoạt động xã hội, Cố vấn học đường, Báo chí" },
+            "INTP": { title: "Nhà Tư Tưởng", jobs: "Nhà nghiên cứu, Lập trình viên, Nhà phát minh, Chuyên gia dữ liệu" },
+            "ESTP": { text: "Người Thực Thi", jobs: "Kinh doanh, Marketing, Cảnh sát, Quản lý bán hàng" },
+            "ESFP": { title: "Người Trình Diễn", jobs: "Diễn viên, Hướng dẫn viên, Tổ chức sự kiện, Truyền thông" },
+            "ENFP": { title: "Người Truyền Cảm Hứng", jobs: "Nhà báo, Giáo viên, Chuyên viên nhân sự, Co-founder" },
+            "ENTP": { title: "Nhà Phát Minh", jobs: "Doanh nhân, Luật sư, Chuyên gia truyền thông, Strategist" },
+            "ESTJ": { title: "Giám Đốc", jobs: "Quản lý doanh nghiệp, Sĩ quan, Nhân viên hành chính, Quản lý tài chính" },
+            "ESFJ": { title: "Người Quan Tâm", jobs: "Giáo viên, Điều dưỡng, Nhân viên dịch vụ khách hàng, PR" },
+            "ENFJ": { title: "Người Cho Đi", jobs: "Cố vấn, Giảng viên, Nhà hoạt động xã hội, Trưởng phòng nhân sự" },
+            "ENTJ": { title: "Nhà Điều Hành", jobs: "CEO, Quản lý cấp cao, Chuyên gia tài chính, Cố vấn chiến lược" }
+        };
+
+        const hollandNames = {
+            R: "Thực tế (Realistic)",
+            I: "Nghiên cứu (Investigative)",
+            A: "Nghệ thuật (Artistic)",
+            S: "Xã hội (Social)",
+            E: "Quản lý (Enterprising)",
+            C: "Quy củ (Conventional)"
+        };
+
+        // --- APP STATE ---
+        let currentQuestionIndex = 0;
+        let activeQuestions = [];
+        let answers = [];
+        let isIncludeMBTI = false;
+
+        // --- CORE FUNCTIONS ---
+        function startTest(includeMBTI) {
+            isIncludeMBTI = includeMBTI;
+            
+            // Prepare Holland Questions
+            activeQuestions = hollandQuestions.map(q => ({ ...q, type: 'HOLLAND' }));
+
+            // Prepare MBTI Questions if enabled
+            if (includeMBTI) {
+                Object.keys(mbtiQuestionsData).forEach(pair => {
+                    mbtiQuestionsData[pair].forEach((qText, idx) => {
+                        activeQuestions.push({
+                            text: qText,
+                            type: 'MBTI',
+                            pair: pair,
+                            isPositive: idx % 2 === 0 // 10 positive, 10 negative
+                        });
+                    });
+                });
+            }
+
+            answers = new Array(activeQuestions.length).fill(null);
+            currentQuestionIndex = 0;
+
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('quiz-progress-text').classList.remove('hidden');
+            document.getElementById('total-q').innerText = activeQuestions.length;
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = activeQuestions[currentQuestionIndex];
+            
+            // Update UI
+            document.getElementById('current-q').innerText = currentQuestionIndex + 1;
+            document.getElementById('question-text').innerText = q.text;
+            document.getElementById('question-category').innerText = 
+                q.type === 'HOLLAND' ? `Holland - ${hollandNames[q.cat]}` : `MBTI - Nhóm (${q.pair})`;
+
+            // Progress Bar
+            const progress = ((currentQuestionIndex + 1) / activeQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Reset options selection
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, idx) => {
+                const scoreValue = 4 - idx; // 4, 3, 2, 1
+                const checkIcon = btn.querySelector('.check-icon');
+                
+                if (answers[currentQuestionIndex] === scoreValue) {
+                    btn.classList.add('selected');
+                    checkIcon.className = "fa-solid fa-circle-check check-icon text-indigo-600";
+                } else {
+                    btn.classList.remove('selected');
+                    checkIcon.className = "fa-regular fa-circle check-icon text-slate-400";
+                }
+            });
+
+            // Nav Buttons
+            document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+            document.getElementById('next-btn').innerHTML = 
+                (currentQuestionIndex === activeQuestions.length - 1) ? 'Xem Kết Quả <i class="fa-solid fa-check ml-2"></i>' : 'Tiếp theo <i class="fa-solid fa-arrow-right ml-2"></i>';
+        }
+
+        function selectOption(score) {
+            answers[currentQuestionIndex] = score;
+            renderQuestion();
+            
+            // Auto advance after small delay
+            setTimeout(() => {
+                if (currentQuestionIndex < activeQuestions.length - 1) {
+                    currentQuestionIndex++;
+                    renderQuestion();
+                } else {
+                    finishQuiz();
+                }
+            }, 200);
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (answers[currentQuestionIndex] === null) {
+                alert("Vui lòng chọn 1 câu trả lời trước khi tiếp tục!");
+                return;
+            }
+            if (currentQuestionIndex < activeQuestions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        // --- ANALYSIS ENGINE ---
+        function finishQuiz() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('quiz-progress-text').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            // 1. Calculate Holland
+            const hollandScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+            activeQuestions.forEach((q, idx) => {
+                if (q.type === 'HOLLAND') {
+                    hollandScores[q.cat] += (answers[idx] || 0);
+                }
+            });
+
+            // 2. Calculate MBTI (if enabled)
+            let mbtiType = "";
+            if (isIncludeMBTI) {
+                const mbtiPairs = { IE: [], SN: [], TF: [], JP: [] };
+                activeQuestions.forEach((q, idx) => {
+                    if (q.type === 'MBTI') {
+                        let score = answers[idx] || 3;
+                        if (!q.isPositive) score = 5 - score; // Reverse score for negative items
+                        mbtiPairs[q.pair].push(score);
+                    }
+                });
+
+                const getTrait = (arr, t1, t2) => {
+                    const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+                    return avg >= 2.5 ? t1 : t2;
+                };
+
+                mbtiType = getTrait(mbtiPairs["IE"], "E", "I") +
+                           getTrait(mbtiPairs["SN"], "N", "S") +
+                           getTrait(mbtiPairs["TF"], "T", "F") +
+                           getTrait(mbtiPairs["JP"], "J", "P");
+            }
+
+            renderResults(hollandScores, mbtiType);
+        }
+
+        function renderResults(hollandScores, mbtiType) {
+            // Render Holland Chart
+            const ctx = document.getElementById('hollandChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Thực tế (R)', 'Nghiên cứu (I)', 'Nghệ thuật (A)', 'Xã hội (S)', 'Quản lý (E)', 'Quy củ (C)'],
+                    datasets: [{
+                        label: 'Điểm Holland',
+                        data: [hollandScores.R, hollandScores.I, hollandScores.A, hollandScores.S, hollandScores.E, hollandScores.C],
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    scales: { r: { min: 5, max: 20, ticks: { stepSize: 5 } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Top Holland traits
+            const sortedHolland = Object.entries(hollandScores).sort((a, b) => b[1] - a[1]);
+            const topCodes = sortedHolland.slice(0, 3).map(item => item[0]).join('');
+            document.getElementById('holland-top-traits').innerText = `Mã Holland nổi trội của bạn: ${topCodes}`;
+
+            // Render MBTI
+            if (mbtiType && mbtiDict[mbtiType]) {
+                document.getElementById('mbti-code').innerText = mbtiType;
+                document.getElementById('mbti-title').innerText = mbtiDict[mbtiType].title;
+                document.getElementById('mbti-desc').innerText = `Nhóm ${mbtiType} có xu hướng đặc trưng: ${mbtiDict[mbtiType].title}. Nghề nghiệp gợi ý: ${mbtiDict[mbtiType].jobs}`;
+            }
+
+            // Render AI Logic Recommendations
+            generateAIRecommendations(sortedHolland, mbtiType);
+        }
+
+        function generateAIRecommendations(sortedHolland, mbtiType) {
+            const container = document.getElementById('ai-recommendations');
+            const top1 = sortedHolland[0][0];
+            const top2 = sortedHolland[1][0];
+
+            let html = `
+                <div class="p-4 bg-slate-800/60 rounded-xl border border-slate-700">
+                    <p class="font-bold text-yellow-400 mb-1">🎯 Xu hướng tính cách chính (RIASEC):</p>
+                    <p>Bạn có điểm số cao nhất ở nhóm <strong>${hollandNames[top1]}</strong> và <strong>${hollandNames[top2]}</strong>. Điều này cho thấy bạn phát triển tốt nhất trong môi trường cho phép thể hiện tính cách vừa ${hollandNames[top1].toLowerCase()}, vừa ${hollandNames[top2].toLowerCase()}.</p>
+                </div>
+            `;
+
+            // Dynamic Job Matching Engine
+            let suggestedJobs = [];
+            if (top1 === 'I' || top2 === 'I') suggestedJobs.push('Lập trình viên / Kỹ sư dữ liệu', 'Nhà nghiên cứu phát triển', 'Chuyên gia phân tích hệ thống');
+            if (top1 === 'A' || top2 === 'A') suggestedJobs.push('Thiết kế đồ họa / UI-UX', 'Sáng tạo nội dung (Content Creator)', 'Truyền thông đa phương tiện');
+            if (top1 === 'S' || top2 === 'S') suggestedJobs.push('Cố vấn tâm lý / Chuyên viên HR', 'Giáo viên / Giảng viên', 'Quản lý quan hệ khách hàng');
+            if (top1 === 'E' || top2 === 'E') suggestedJobs.push('Chuyên viên Marketing / Bán hàng', 'Quản lý dự án / Doanh nhân', 'Chuyên viên hoạch định chiến lược');
+            if (top1 === 'R' || top2 === 'R') suggestedJobs.push('Kỹ sư cơ khí / Điện tử', 'Kỹ thuật viên vận hành', 'Kiến trúc sư công trình');
+            if (top1 === 'C' || top2 === 'C') suggestedJobs.push('Kế toán / Kiểm toán', 'Chuyên viên quản lý hồ sơ / Dữ liệu', 'Hành chính tổng hợp');
+
+            html += `
+                <div class="p-4 bg-slate-800/60 rounded-xl border border-slate-700">
+                    <p class="font-bold text-green-400 mb-2">🚀 Gợi ý con đường nghề nghiệp tối ưu:</p>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                        ${suggestedJobs.slice(0, 5).map(job => `<li><strong>${job}</strong></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+
+            if (mbtiType) {
+                html += `
+                    <div class="p-4 bg-slate-800/60 rounded-xl border border-slate-700">
+                        <p class="font-bold text-purple-400 mb-1">💡 Góc nhìn tổng hợp từ MBTI (${mbtiType}):</p>
+                        <p>Sự kết hợp giữa mã Holland <strong>${top1}${top2}</strong> và MBTI <strong>${mbtiType}</strong> khẳng định bạn là người phù hợp với phong cách làm việc: <em>${mbtiDict[mbtiType].title}</em>. Hãy tập trung phát triển các kỹ năng chuyên môn liên quan đến <strong>${mbtiDict[mbtiType].jobs}</strong> để tối ưu hóa sự nghiệp.</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
